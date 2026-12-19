@@ -491,6 +491,31 @@ describe('Bookmakers - Player Props Point Adjustment', () => {
                 expect(invalidFor({ disabledVendors: [VENDOR_OPTIC_ODDS, VENDOR_ODDS_PAPI] })).toEqual([]);
             });
 
+            it('checks customDelayBookmakers against customDelay and the rest against the general limit', () => {
+                const customDelay = MAX_ALLOWED_PROVIDER_DATA_STALE_DELAY_TEST + 60000;
+                const check = { customDelayBookmakers: [' Bovada '], customDelay };
+                const at = (sportsbook: string, ageMs: number) => [
+                    { sportsbook, timestamp: Math.floor((Date.now() - ageMs) / 1000) },
+                ];
+                const bovada = [bookmakers[1]];
+
+                expect(invalidFor(check, lastPolled, bovada)).toEqual([]);
+                expect(invalidFor(check, at('bovada', customDelay + 5000), bovada)).toEqual(['bovada']);
+                expect(invalidFor(check, [], bovada)).toEqual(['bovada']);
+                expect(invalidFor(check, at('draftkings', customDelay - 5000), [bookmakers[0]])).toEqual([
+                    'draftkings',
+                ]);
+                // both options are needed, otherwise the general limit applies
+                expect(invalidFor({ customDelayBookmakers: ['bovada'] }, lastPolled, bovada)).toEqual(['bovada']);
+                expect(invalidFor({ customDelay }, lastPolled, bovada)).toEqual(['bovada']);
+            });
+
+            it('does not apply customDelay to the same bookmaker from OddsPapi', () => {
+                const check = { customDelayBookmakers: ['pinnacle'], customDelay: 10 * 60 * 1000 };
+                const stale = [{ sportsbook: 'pinnacle', timestamp: staleSeconds, vendor: VENDOR_ODDS_PAPI }];
+                expect(invalidFor(check, stale, [bookmakers[2]])).toEqual(['pinnacle']);
+            });
+
             it('combines primaryOnly with disabledVendors', () => {
                 const stalePrimary = [{ sportsbook: 'draftkings', timestamp: staleSeconds }];
                 expect(invalidFor({ primaryOnly: true, disabledVendors: [VENDOR_OPTIC_ODDS] }, stalePrimary)).toEqual(
