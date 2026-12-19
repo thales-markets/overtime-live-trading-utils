@@ -374,6 +374,14 @@ export const getLastPolledInvalidBookmakers = (
         ({ vendor }) => !disabledVendors.includes((vendor || DEFAULT_BOOKMAKER_VENDOR).toLowerCase())
     );
 
+    const customDelayBookmakers = (lastPolledCheck.customDelayBookmakers || []).map((name) => name.trim().toLowerCase());
+    const getMaxAllowedDelay = ({ name, vendor }: BookmakerWithVendor) =>
+        lastPolledCheck.customDelay &&
+        (vendor || DEFAULT_BOOKMAKER_VENDOR) === VENDOR_OPTIC_ODDS &&
+        customDelayBookmakers.includes(name.toLowerCase())
+            ? lastPolledCheck.customDelay
+            : maxAllowedProviderDataStaleDelay;
+
     const now = new Date();
     const invalidBookmakers = checkedBookmakers.filter(({ name, vendor }) => {
         const lastPolledTime = lastPolledData.find(
@@ -386,7 +394,7 @@ export const getLastPolledInvalidBookmakers = (
         }
         const oddsDate = new Date(lastPolledTime * 1000);
         const timeDiff = now.getTime() - oddsDate.getTime();
-        if (timeDiff > maxAllowedProviderDataStaleDelay) {
+        if (timeDiff > getMaxAllowedDelay({ name, vendor })) {
             return true;
         }
         return false;

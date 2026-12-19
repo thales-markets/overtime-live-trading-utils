@@ -15,6 +15,10 @@ export type LastPolledCheckConfig = {
     disabled?: boolean; // skip the check entirely
     primaryOnly?: boolean; // check only the primary (first) bookmaker - secondary/tertiary are exempt
     disabledVendors?: string[]; // skip the check for bookmakers routed to these vendors (e.g. "oddspapi")
+    // OpticOdds bookmakers checked against customDelay (ms) instead of the general limit: OpticOdds receives them
+    // over websocket, so their timestamp moves only when the book changes something, not on every poll
+    customDelayBookmakers?: string[];
+    customDelay?: number;
 };
 
 export interface MarketVendorIndex {
